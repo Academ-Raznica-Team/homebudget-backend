@@ -1,10 +1,18 @@
 from fastapi import FastAPI
 
+from app.api.auth import router as auth_router
+from app.api.users import router as users_router
+from app.core.errors import install_error_handlers
+
 app = FastAPI(
     title="HomeBudget API",
     description="API приложения домашней бухгалтерии",
-    version="0.1.0"
+    version="0.2.0",
 )
+
+install_error_handlers(app)
+app.include_router(auth_router, prefix="/api/v1")
+app.include_router(users_router, prefix="/api/v1")
 
 
 @app.get("/")
