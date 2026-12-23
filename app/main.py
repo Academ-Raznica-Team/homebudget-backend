@@ -14,7 +14,7 @@ from app.core.errors import install_error_handlers
 app = FastAPI(
     title="HomeBudget API",
     description="API приложения домашней бухгалтерии",
-    version="0.8.0",
+    version="0.8.1",
 )
 
 install_error_handlers(app)

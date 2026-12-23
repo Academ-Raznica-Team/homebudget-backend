@@ -211,3 +211,43 @@ class HouseholdApiTests(TestCase):
         self.assertIsNone(self.db.scalar(select(Household.id).where(Household.id == household_id)))
         self.assertIsNone(self.db.scalar(select(Account.id).where(Account.id == account_id)))
         self.assertIsNone(self.db.scalar(select(Transaction.id).where(Transaction.id == transaction_id)))
+
+    def test_create_with_starter_resources(self):
+        client, _, headers, _ = self.user()
+        response = client.post(PREFIX + "/households", json={"name":"Готовый бюджет","with_defaults":True},headers=headers)
+        self.assertEqual(response.status_code,201,response.text)
+        path = f"{PREFIX}/households/{response.json()['id']}"
+        accounts = client.get(path+"/accounts").json()
+        categories = client.get(path+"/categories").json()
+        self.assertEqual({row["type"] for row in accounts},{"CASH","CARD","SAVINGS"})
+        self.assertTrue(all(row["balance"]=="0.00" for row in accounts))
+        self.assertEqual(len(categories),16)
+        self.assertIn("Продукты", [row["name"] for row in categories])
+        again = client.post(path+"/defaults",headers=headers)
+        self.assertEqual(again.status_code,200,again.text)
+        self.assertEqual(again.json(),{"accounts_added":0,"categories_added":0})
+
+    def test_existing_household_defaults_preserve_data_and_permissions(self):
+        owner = self.user()
+        member = self.user()
+        household_id = self.household(owner)
+        client, _, headers, _ = owner
+        path = f"{PREFIX}/households/{household_id}"
+        custom = client.post(path+"/accounts",headers=headers,json={"name":"Моя карта","type":"CARD","initial_balance":"123.45"})
+        self.assertEqual(custom.status_code,201,custom.text)
+        account_id = custom.json()["id"]
+        category = client.post(path+"/categories",headers=headers,json={"name":"ПРОДУКТЫ","type":"EXPENSE"})
+        self.assertEqual(category.status_code,201,category.text)
+        category_id = category.json()["id"]
+        self.assertEqual(client.patch(path+f"/categories/{category_id}",headers=headers,json={"is_archived":True}).status_code,200)
+        self.assertEqual(member[0].post(path+"/defaults",headers=member[2]).status_code,404)
+        self.accept(member,self.invite(owner,household_id,member))
+        self.assertEqual(member[0].post(path+"/defaults",headers=member[2]).status_code,403)
+        result = client.post(path+"/defaults",headers=headers)
+        self.assertEqual(result.status_code,200,result.text)
+        self.assertEqual(result.json(),{"accounts_added":2,"categories_added":15})
+        accounts = client.get(path+"/accounts").json()
+        self.assertEqual(len(accounts),3)
+        self.assertEqual(client.get(path+f"/accounts/{account_id}").json()["balance"],"123.45")
+        self.assertTrue(client.get(path+f"/categories/{category_id}").json()["is_archived"])
+        self.assertEqual(client.post(path+"/defaults",headers=headers).json(),{"accounts_added":0,"categories_added":0})
