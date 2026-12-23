@@ -13,6 +13,12 @@ InvitationStatus = Literal["PENDING", "ACCEPTED", "DECLINED", "EXPIRED"]
 class HouseholdCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: HouseholdName
+    with_defaults: bool = False
+
+
+class DefaultsResponse(BaseModel):
+    accounts_added: int
+    categories_added: int
 
 
 class HouseholdPatch(BaseModel):

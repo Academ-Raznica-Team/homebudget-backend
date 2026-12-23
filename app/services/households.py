@@ -1,15 +1,18 @@
 """Household lifecycle, member management and invitations (FR-03)."""
 
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.models import Household, HouseholdMember, Invitation
+from app.domain.defaults import missing_accounts, missing_categories
+from app.models import Account, Category, Household, HouseholdMember, Invitation
 from app.repositories.households import HouseholdRepository, InvitationRepository
+from app.repositories.ledger import LedgerRepository
 from app.repositories.users import UserRepository
-from app.schemas.households import HouseholdResponse, InvitationResponse, MemberResponse
+from app.schemas.households import DefaultsResponse, HouseholdResponse, InvitationResponse, MemberResponse
 from app.services.auth import normalize_email
 from app.services.household_access import require_household_access
 
@@ -43,8 +46,25 @@ class HouseholdService:
     def __init__(self, db: Session):
         self.db = db
         self.repo = HouseholdRepository(db)
+        self.ledger = LedgerRepository(db)
 
-    def create(self, user_id: int, name: str) -> HouseholdResponse:
+    def _stage_defaults(self, household_id: int) -> DefaultsResponse:
+        accounts = missing_accounts([(row.name, row.type) for row in self.ledger.list(Account, household_id)])
+        categories = missing_categories([(row.name, row.type) for row in self.ledger.list(Category, household_id)])
+        self.db.add_all([Account(household_id=household_id, name=name, type=kind,
+                                 initial_balance=Decimal('0.00'), is_archived=False)
+                         for name, kind in accounts])
+        self.db.add_all([Category(household_id=household_id, name=name, type=kind, is_archived=False)
+                         for name, kind in categories])
+        return DefaultsResponse(accounts_added=len(accounts), categories_added=len(categories))
+
+    def add_defaults(self, household_id: int, user_id: int) -> DefaultsResponse:
+        require_household_access(self.db, household_id, user_id, owner_only=True, for_update=True)
+        result = self._stage_defaults(household_id)
+        self.db.commit()
+        return result
+
+    def create(self, user_id: int, name: str, *, with_defaults: bool = False) -> HouseholdResponse:
         household = Household(name=name)
         self.repo.add_household(household)
         self.db.flush()
@@ -52,6 +72,8 @@ class HouseholdService:
             household_id=household.id, user_id=user_id, role="OWNER", status="ACTIVE"
         )
         self.repo.add_member(owner)
+        if with_defaults:
+            self._stage_defaults(household.id)
         self.db.commit()
         self.db.refresh(household)
         return as_household(household, "OWNER")

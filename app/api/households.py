@@ -4,7 +4,7 @@ from fastapi import APIRouter, Response, status
 
 from app.api.dependencies import CurrentUser, DbSession, WriteUser
 from app.schemas.households import (
-    HouseholdCreate, HouseholdPatch, HouseholdResponse,
+    DefaultsResponse, HouseholdCreate, HouseholdPatch, HouseholdResponse,
     InvitationCreate, InvitationResponse, MemberResponse,
 )
 from app.services.households import HouseholdService, InvitationService
@@ -19,7 +19,12 @@ def list_households(user: CurrentUser, db: DbSession):
 
 @router.post("", response_model=HouseholdResponse, status_code=status.HTTP_201_CREATED)
 def create_household(data: HouseholdCreate, user: WriteUser, db: DbSession):
-    return HouseholdService(db).create(user.id, data.name)
+    return HouseholdService(db).create(user.id, data.name, with_defaults=data.with_defaults)
+
+
+@router.post("/{household_id}/defaults", response_model=DefaultsResponse)
+def add_defaults(household_id: int, user: WriteUser, db: DbSession):
+    return HouseholdService(db).add_defaults(household_id, user.id)
 
 
 @router.get("/{household_id}", response_model=HouseholdResponse)
