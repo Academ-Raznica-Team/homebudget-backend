@@ -1,5 +1,7 @@
 """Queries for financial directories, dependencies and computed balances."""
 
+from __future__ import annotations
+
 from decimal import Decimal
 from typing import TypeVar
 

@@ -4,7 +4,52 @@
 
 [Проектная документация](https://github.com/Academ-Raznica-Team/homebudget-docs) · [Frontend](https://github.com/Academ-Raznica-Team/homebudget-frontend)
 
-## Локальный запуск
+## Коробочный запуск (Docker Compose)
+
+Этот способ запуска предназначен для локального компьютера. Потребуется только Docker с плагином Docker Compose (v2), а также доступ к registry и пакетным репозиториям при первой сборке. Python и Node.js на компьютере для этого способа не нужны.
+
+Репозитории должны находиться рядом:
+
+```text
+HomeBudget/
+├── homebudget-backend/
+├── homebudget-frontend/
+└── homebudget-docs/
+```
+
+1. Если ранее запускалась разработка, останови процессы Uvicorn и Vite. Для существующей установки оставь файл `.env` в корне backend без изменений; его пароль должен соответствовать действующей базе. Не заменяй рабочий пароль и не удаляй том.
+2. Для новой установки скопируй `.env.example` в `.env`. Задай свой пароль PostgreSQL и случайный JWT_SECRET_KEY длиной не менее 32 байт (например, `openssl rand -hex 32`). Не добавляй `.env` в Git.
+3. Открой терминал Linux/WSL в `homebudget-backend` и выполни:
+
+   ```bash
+   docker compose up -d --build --wait --wait-timeout 180
+   ```
+
+4. Открой http://localhost:8080. Swagger доступен по http://localhost:8080/docs, проверка доступности API — http://localhost:8080/api/v1/health.
+
+Контейнер backend применяет Alembic-миграции перед запуском HTTP-сервера. Frontend собран в production-режиме и отдаётся Nginx; запросы /api и Swagger проксируются на backend. Три сервиса находятся в общей сети Compose; backend не публикует отдельный порт, PostgreSQL (как при разработке) привязан к 127.0.0.1:5432, веб-интерфейс — к 127.0.0.1:8080. Compose задаёт POSTGRES_HOST=db и разрешённые origin локального коробочного запуска, сохраняя исходные параметры .env для обычной разработки. Cookie Secure отключён только для этого локального HTTP-режима. В локальной сети и через интернет такая конфигурация не предназначена для использования; требуется отдельная настройка HTTPS, origin и безопасного доступа.
+
+### Управление и обновление
+
+```bash
+docker compose ps
+docker compose logs -f backend
+docker compose stop
+```
+
+Запуск после остановки: `docker compose up -d --wait`. Для установки обновлений: обнови оба репозитория и снова выполни `docker compose up -d --build --wait --wait-timeout 180`. Данные сохраняются в существующем именованном томе `postgres_data`; используй ту же папку и имя проекта Compose. **Не используй `docker compose down -v`** — эта команда удалит том с данными.
+
+### Резервное копирование
+
+В корне backend выполни через Linux/WSL (PostgreSQL должен быть запущен):
+
+```bash
+bash scripts/backup.sh
+```
+
+Скрипт сохраняет архив pg_dump формата custom и проверяет его оглавление в папке `backups/`, не изменяя исходную БД. Эта папка исключена из Git и Docker build context. Храни копии в безопасном месте отдельно от компьютера: они содержат финансовые и персональные данные. Восстановление требует отдельной проверки на тестовой базе (используй `pg_restore`), не перезаписывай работающую базу без проверки копии.
+
+## Запуск разработки
 
 Требуется Python 3.11+ и работающий Docker с Docker Compose.
 
@@ -29,7 +74,7 @@
 3. Запусти PostgreSQL и примени миграции:
 
    ```bash
-   docker compose up -d --wait
+   docker compose up -d --wait db
    python -m alembic upgrade head
    ```
 
@@ -39,7 +84,7 @@
    python -m uvicorn app.main:app --reload
    ```
 
-Swagger: http://localhost:8000/docs
+Swagger при запуске разработки: http://localhost:8000/docs
 
 ## Авторизация и профиль
 
