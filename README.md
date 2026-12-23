@@ -1,6 +1,6 @@
 # HomeBudget Backend
 
-Серверная часть HomeBudget: FastAPI, SQLAlchemy, PostgreSQL и Alembic.
+Серверная часть HomeBudget 1.0.0: FastAPI, SQLAlchemy, PostgreSQL и Alembic.
 
 [Проектная документация](https://github.com/Academ-Raznica-Team/homebudget-docs) · [Frontend](https://github.com/Academ-Raznica-Team/homebudget-frontend)
 
@@ -98,6 +98,8 @@ Cookie с JWT имеет ограниченный срок действия. В�
 
 ## Тесты
 
+[GitHub Actions](https://github.com/Academ-Raznica-Team/homebudget-backend/actions) запускает тесты на временном PostgreSQL и отдельную сборку Docker Compose со сквозной HTTP-проверкой. [Отчёт о проверке](https://github.com/Academ-Raznica-Team/homebudget-docs/blob/main/testing.md).
+
 При работающей локальной БД с применёнными миграциями:
 
 ```bash
@@ -183,3 +185,4 @@ python -m unittest discover -s tests -v
 Frontend по умолчанию отправляет `with_defaults: true` при создании `POST /api/v1/households`: вместе с домохозяйством атомарно создаются счета «Наличные», «Банковская карта», «Накопления» с нулевым начальным остатком, а также типовые категории доходов и расходов. Можно создать пустое пространство, передав false; для старых API-клиентов без этого поля поведение не меняется.
 
 Для существующего пространства владелец может вызвать `POST /api/v1/households/{household_id}/defaults` с защитой CSRF. Ответ: accounts_added, categories_added. Дополняются отсутствующие типы счетов и одноимённые категории соответствующего типа; существующие записи, архивные записи, остатки и операции не изменяются. Повторный запрос без изменений не создаёт дубликатов. Реальный начальный остаток задаётся владельцем до первой операции по счёту.
+
