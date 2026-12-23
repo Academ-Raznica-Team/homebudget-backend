@@ -60,3 +60,16 @@ python -m unittest discover -s tests -v
 ```
 
 Интеграционные тесты используют отдельную транзакцию с откатом. Запускай их только на локальной базе разработки.
+
+## Домохозяйства и приглашения
+
+- `/api/v1/households` — GET, POST; список доступных и создание пространства.
+- `/api/v1/households/{household_id}` — GET, PATCH, DELETE; изменение и удаление доступны владельцу.
+- `/api/v1/households/{household_id}/members` — список активных участников.
+- `DELETE /api/v1/households/{household_id}/members/{member_id}` — исключение участника владельцем.
+- `DELETE /api/v1/households/{household_id}/members/me` — добровольный выход участника.
+- `POST /api/v1/households/{household_id}/invitations` — приглашение по email зарегистрированного пользователя на 7 дней.
+- `GET /api/v1/invitations` — входящие приглашения.
+- `POST /api/v1/invitations/{invitation_id}/accept` и `/decline` — принять или отклонить.
+
+Все изменяющие маршруты требуют cookie авторизации и заголовок `X-CSRF-Token`. Чужие домохозяйства и приглашения возвращают 404. Исключение и выход деактивируют членство, сохраняя историю операций. Удаление домохозяйства удаляет его данные; интерфейс должен запрашивать подтверждение.
