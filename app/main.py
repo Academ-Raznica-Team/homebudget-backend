@@ -14,7 +14,7 @@ from app.core.errors import install_error_handlers
 app = FastAPI(
     title="HomeBudget API",
     description="API приложения домашней бухгалтерии",
-    version="0.8.1",
+    version="1.0.0",
 )
 
 install_error_handlers(app)
@@ -51,3 +51,4 @@ def root():
 @app.get("/api/v1/health")
 def health():
     return {"status": "ok"}
+
