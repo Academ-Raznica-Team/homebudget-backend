@@ -8,12 +8,13 @@ from app.api.ledger import accounts_router, categories_router, counterparties_ro
 from app.api.transactions import router as transactions_router
 from app.api.planning import budgets_router, goals_router
 from app.api.recurring import router as recurring_router
+from app.api.reporting import notifications_router, analytics_router
 from app.core.errors import install_error_handlers
 
 app = FastAPI(
     title="HomeBudget API",
     description="API приложения домашней бухгалтерии",
-    version="0.7.0",
+    version="0.8.0",
 )
 
 install_error_handlers(app)
@@ -38,6 +39,8 @@ app.include_router(transactions_router, prefix="/api/v1")
 app.include_router(budgets_router, prefix="/api/v1")
 app.include_router(goals_router, prefix="/api/v1")
 app.include_router(recurring_router, prefix="/api/v1")
+app.include_router(notifications_router, prefix="/api/v1")
+app.include_router(analytics_router, prefix="/api/v1")
 
 
 @app.get("/")
